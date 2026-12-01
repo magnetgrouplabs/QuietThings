@@ -56,6 +56,8 @@ body:
       label: Relevant log lines
       description: |
         You can also download diagnostics from the integration page and attach the file. The download redacts the API token.
+
+        Before pasting logs, check that the log level for samsungtvws is warning, not debug, and redact your pairing token and API token from anything you paste.
       render: shell
   - type: checkboxes
     id: confirm

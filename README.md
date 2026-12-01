@@ -34,8 +34,8 @@ Home Assistant
 
 The QuietThings API runs inside the Quiet Home launcher and handles volume, mute, and
 HDMI input selection. Power state and on/off controls use the TV's own services
-(Wake-on-LAN, followed by the stock remote channel), so power controls remain available
-when the launcher is not running.
+(a Wake-on-LAN burst, then the stock remote channel as soon as the TV answers), so power
+controls remain available when the launcher is not running.
 
 ## Requirements
 
@@ -97,7 +97,7 @@ The integration creates one device per TV.
 
 | Entity                                | Notes                                                        |
 | ------------------------------------- | ------------------------------------------------------------ |
-| `media_player` (uses the device name) | Reports power state from the TV's stock service on port 8001. Supports power on (Wake-on-LAN, with `KEY_POWER` as a fallback), power off, volume level, mute, and volume up/down in steps of 1. Sources range from `HDMI 1` to `HDMI 4`, with labels such as `HDMI 2 (Cable Box)`. `select_source` accepts `HDMI 4` and `HDMI 4 (PC)`; any other value is rejected. |
+| `media_player` (uses the device name) | Reports power state from the TV's stock service on port 8001. Supports power on (repeated Wake-on-LAN packets to the TV address and the broadcast address, with `KEY_POWER` sent as soon as the TV reports standby; fails with an error after about 9 seconds if the TV does not come on), power off, volume level, mute, and volume up/down in steps of 1. Sources range from `HDMI 1` to `HDMI 4`, with labels such as `HDMI 2 (Cable Box)`. `select_source` accepts `HDMI 4` and `HDMI 4 (PC)`; any other value is rejected. |
 | `select` HDMI input                   | Options are exactly `HDMI 1` through `HDMI 4`. Attributes: `labels`, `connected`. |
 | `sensor` Current input                | Reports the selected input name. Attributes: `port`, `id`.   |
 | `sensor` Input signal                 | Reports `active`, `no_signal` (the selected port has no signal), or `unknown`. |
@@ -109,6 +109,8 @@ The integration creates one device per TV.
 - The integration checks the API version during setup. A TV reporting a different version is not accepted.
 - Keep the API token private. Do not paste it into chats, logs, or issues. Diagnostic downloads redact it.
 - The API allows approximately 4 requests per second. Requests exceeding this rate receive a 429 response.
+- Power on uses the local network only. If the TV does not report on within about 9 seconds, `turn_on` raises an error, so an automation can fall back to another method.
+- If the TV does not turn on from Home Assistant, check that **Power On with Mobile** is on (Settings > All Settings > Connection > Network > Expert Settings; on 2021 and older TVs, Settings > General > Network > Expert Settings). Samsung describes this setting as letting devices on your network turn the TV on.
 - The API contract is documented in [kit/CONTRACT.md](kit/CONTRACT.md).
 
 ## Testing

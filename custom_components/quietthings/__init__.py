@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import logging
+import re
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -26,6 +28,51 @@ from .coordinator import ApiCoordinator, StockCoordinator
 from .stock import StockTv
 
 PLATFORMS = [Platform.MEDIA_PLAYER, Platform.SELECT, Platform.SENSOR]
+
+# samsungtvws logs the pairing token (the 8002 URL at DEBUG, a new token at INFO).
+# Keep those lines out of logs users paste into issues.
+for _name in (
+    "samsungtvws",
+    "samsungtvws.async_connection",
+    "samsungtvws.connection",
+):
+    logging.getLogger(_name).setLevel(logging.WARNING)
+
+_TOKEN_RE = re.compile(r"(token=)[^&\s'\"]+")
+# JSON "token": "value", also when the value is cut short by websockets' frame elision.
+_JSON_TOKEN_RE = re.compile(r'(\\?"token\\?"\s*:\s*\\?")[^"\\]*')
+
+
+def _redact(text: str) -> str:
+    text = _TOKEN_RE.sub(r"\1REDACTED", text)
+    return _JSON_TOKEN_RE.sub(r"\1REDACTED", text)
+
+
+class _TokenRedactFilter(logging.Filter):
+    """Blank the pairing token in websockets.client DEBUG lines.
+
+    Covers the request line `"> GET %s HTTP/1.1"` (token in the query string) and
+    received frames `"< %s"` (the ms.channel.connect reply carries a JSON token).
+    Never drops a record; leaves it untouched when it cannot be formatted.
+    """
+
+    quietthings_token_redact = True
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            message = record.getMessage()
+            redacted = _redact(message)
+        except Exception:  # noqa: BLE001
+            return True
+        if redacted != message:
+            record.msg = redacted
+            record.args = None
+        return True
+
+
+_ws_logger = logging.getLogger("websockets.client")
+if not any(getattr(f, "quietthings_token_redact", False) for f in _ws_logger.filters):
+    _ws_logger.addFilter(_TokenRedactFilter())
 
 
 @dataclass

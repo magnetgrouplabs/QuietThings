@@ -149,5 +149,5 @@ How the reference client turns replies into exceptions:
 - REST `http://host:8001/api/v2/`: `device.PowerState` (`on` or `standby`), `device.id`,
   `name`, `modelName`, `wifiMac`.
 - WebSocket 8002 through `samsungtvws` with a pairing token: `KEY_POWER`.
-- Wake-on-LAN: UDP port 9 to the configured broadcast address, payload 6 x `0xff`
-  then the MAC 16 times.
+- Wake-on-LAN: UDP ports 9 and 7 to the TV address and the configured broadcast address,
+  repeated while waiting; payload 6 x `0xff` then the MAC 16 times.

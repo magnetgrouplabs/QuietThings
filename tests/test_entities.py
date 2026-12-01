@@ -227,13 +227,13 @@ async def test_turn_on_failure_raises(hass, mock_tv, mock_wol, mock_remote, setu
     from custom_components.quietthings import stock as stock_mod
 
     monkeypatch.setattr(stock_mod, "POLL_INTERVAL", 0.01)
-    monkeypatch.setattr(stock_mod, "WAKE_WAIT", 0.03)
-    monkeypatch.setattr(stock_mod, "KEY_WAKE_WAIT", 0.03)
+    monkeypatch.setattr(stock_mod, "WAKE_DEADLINE", 0.3)
+    monkeypatch.setattr(stock_mod, "WOL_BURST_GAP", 0)
     mock_tv.power = "standby"
     await setup_integration()
     with pytest.raises(HomeAssistantError, match="did not confirm"):
         await call(hass, "media_player", "turn_on", entity_id=MP)
-    mock_wol.assert_awaited_once()
+    assert mock_wol.await_count >= 1
 
 
 # ---- API down and availability ---------------------------------------------
