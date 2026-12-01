@@ -109,7 +109,7 @@ The integration creates one device per TV.
 - The integration checks the API version during setup. A TV reporting a different version is not accepted.
 - Keep the API token private. Do not paste it into chats, logs, or issues. Diagnostic downloads redact it.
 - The API allows approximately 4 requests per second. Requests exceeding this rate receive a 429 response.
-- Power on uses the local network only. If the TV does not report on within about 9 seconds, `turn_on` raises an error, so an automation can fall back to another method.
+- Power on uses the local network only. If the TV does not report on within about 9 seconds, `turn_on` raises an error.
 - If the TV does not turn on from Home Assistant, check that **Power On with Mobile** is on (Settings > All Settings > Connection > Network > Expert Settings; on 2021 and older TVs, Settings > General > Network > Expert Settings). Samsung describes this setting as letting devices on your network turn the TV on.
 - The API contract is documented in [kit/CONTRACT.md](kit/CONTRACT.md).
 
