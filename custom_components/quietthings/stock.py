@@ -23,6 +23,8 @@ _LOGGER = logging.getLogger(__name__)
 POLL_INTERVAL = 1.0
 WAKE_POLL_TIMEOUT = 1.5
 WAKE_DEADLINE = 9.0
+# States in which a wake sends KEY_POWER: standby, or the TV answering with an empty PowerState.
+WAKE_KEY_STATES = ("standby", "")
 WOL_BURST_COUNT = 3
 WOL_BURST_GAP = 0.1
 STANDBY_WAIT = 20.0
@@ -185,15 +187,15 @@ class StockTv:
         except (TimeoutError, Exception) as err:  # noqa: BLE001
             _LOGGER.debug("Closing 8002 failed (%s)", type(err).__name__)
 
-    async def _send_power_key(self, only_if: str) -> bool:
-        """Open 8002 and send KEY_POWER once if the state is still `only_if`."""
+    async def _send_power_key(self, only_if: tuple[str, ...]) -> bool:
+        """Open 8002 and send KEY_POWER once if the state is still one of `only_if`."""
 
         remote = self._remote()
         sent = False
         try:
             await remote.open()
             self._store_token(remote.token)
-            if await self.power_state() == only_if:
+            if await self.power_state() in only_if:
                 await remote.send_command(SendRemoteKey.click("KEY_POWER"))
                 sent = True
         except Exception as err:  # noqa: BLE001
@@ -238,9 +240,9 @@ class StockTv:
                         log = _LOGGER.debug if warned else _LOGGER.warning
                         warned = True
                         log("Wake packet could not be sent (%s)", type(err).__name__)
-                    if state == "standby" and not key_done:
+                    if state in WAKE_KEY_STATES and not key_done:
                         try:
-                            sent = await self._send_power_key("standby")
+                            sent = await self._send_power_key(WAKE_KEY_STATES)
                         except StockError as err:
                             key_done = True
                             _LOGGER.debug("KEY_POWER failed (%s)", err)
@@ -254,7 +256,7 @@ class StockTv:
                     state = await self.power_state(WAKE_POLL_TIMEOUT)
                     _LOGGER.debug("Wake poll: %s", state)
         except TimeoutError:
-            message = f"TV did not confirm power on within {WAKE_DEADLINE:g} s (last state: {state})"
+            message = f"TV did not confirm power on within {WAKE_DEADLINE:g} s (last state: {state!r})"
             _LOGGER.warning(message)
             raise StockError(message) from None
         _LOGGER.debug("TV is on after %.1f s", loop.time() - started)
@@ -263,6 +265,6 @@ class StockTv:
         """KEY_POWER only when the TV is on; wait for standby."""
         if await self.power_state() != "on":
             return
-        await self._send_power_key("on")
+        await self._send_power_key(("on",))
         if not await self._wait_power("standby", STANDBY_WAIT):
             raise StockError("Power key sent; standby could not be verified")

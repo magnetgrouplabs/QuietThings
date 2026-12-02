@@ -245,7 +245,7 @@ async def test_power_on_never_answers(hass, mock_wol, mock_remote, caplog):
     loop = asyncio.get_running_loop()
     started = loop.time()
     with pytest.raises(
-        StockError, match=r"did not confirm power on within .* s \(last state: unreachable\)"
+        StockError, match=r"did not confirm power on within .* s \(last state: 'unreachable'\)"
     ) as err:
         await tv.power_on()
     assert loop.time() - started < stock_mod.WAKE_DEADLINE + 0.2
@@ -257,7 +257,22 @@ async def test_power_on_never_answers(hass, mock_wol, mock_remote, caplog):
 
 async def test_power_on_standby_stays_standby_after_key(hass, mock_wol, mock_remote):
     tv = make_tv(hass, ["standby"])
-    with pytest.raises(StockError, match=r"last state: standby"):
+    with pytest.raises(StockError, match=r"last state: 'standby'"):
+        await tv.power_on()
+    assert key_count(mock_remote) == 1
+
+
+async def test_power_on_empty_state_sends_one_key(hass, mock_wol, mock_remote):
+    tv = make_tv(hass, ["", "", "on"])
+    await tv.power_on()
+    assert key_count(mock_remote) == 1
+    cmd = mock_remote[1].send_command.await_args.args[0]
+    assert cmd.params["DataOfCmd"] == "KEY_POWER"
+
+
+async def test_power_on_empty_state_timeout_message_shows_it(hass, mock_wol, mock_remote):
+    tv = make_tv(hass, [""])
+    with pytest.raises(StockError, match=r"last state: ''\)"):
         await tv.power_on()
     assert key_count(mock_remote) == 1
 
@@ -278,7 +293,7 @@ async def test_power_on_key_failure_logged_no_retry_then_on(
 async def test_power_on_key_failure_ends_in_deadline_error(hass, mock_wol, mock_remote):
     mock_remote[1].open.side_effect = ConnectionRefusedError()
     tv = make_tv(hass, ["standby"])
-    with pytest.raises(StockError, match=r"last state: standby"):
+    with pytest.raises(StockError, match=r"last state: 'standby'"):
         await tv.power_on()
     mock_remote[1].open.assert_awaited_once()
     assert mock_wol.await_count > 1
@@ -314,7 +329,7 @@ async def test_power_on_hung_8002_open_hits_deadline(hass, mock_wol, mock_remote
     tv = make_tv(hass, ["standby"])
     loop = asyncio.get_running_loop()
     started = loop.time()
-    with pytest.raises(StockError, match=r"last state: standby"):
+    with pytest.raises(StockError, match=r"last state: 'standby'"):
         await tv.power_on()
     assert loop.time() - started < stock_mod.WAKE_DEADLINE + 0.2
     # The burst goes out before 8002 is touched, so a stalled 8002 cannot block it.
