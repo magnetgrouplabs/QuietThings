@@ -15,5 +15,5 @@
   "requirements": [
     "samsungtvws[async,encrypted]>=3.0.7"
   ],
-  "version": "2026.11.3"
+  "version": "2026.12.1"
 }

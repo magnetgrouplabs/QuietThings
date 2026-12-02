@@ -97,7 +97,7 @@ The integration creates one device per TV.
 
 | Entity                                | Notes                                                        |
 | ------------------------------------- | ------------------------------------------------------------ |
-| `media_player` (uses the device name) | Reports power state from the TV's stock service on port 8001. Supports power on (repeated Wake-on-LAN packets to the TV address and the broadcast address, with `KEY_POWER` sent as soon as the TV reports standby; fails with an error after about 9 seconds if the TV does not come on), power off, volume level, mute, and volume up/down in steps of 1. Sources range from `HDMI 1` to `HDMI 4`, with labels such as `HDMI 2 (Cable Box)`. `select_source` accepts `HDMI 4` and `HDMI 4 (PC)`; any other value is rejected. |
+| `media_player` (uses the device name) | Reports power state from the TV's stock service on port 8001. Supports power on (repeated Wake-on-LAN packets to the TV address and the broadcast address, with `KEY_POWER` sent as soon as the TV reports standby or an empty power state; fails with an error after about 9 seconds if the TV does not come on), power off, volume level, mute, and volume up/down in steps of 1. Sources range from `HDMI 1` to `HDMI 4`, with labels such as `HDMI 2 (Cable Box)`. `select_source` accepts `HDMI 4` and `HDMI 4 (PC)`; any other value is rejected. |
 | `select` HDMI input                   | Options are exactly `HDMI 1` through `HDMI 4`. Attributes: `labels`, `connected`. |
 | `sensor` Current input                | Reports the selected input name. Attributes: `port`, `id`.   |
 | `sensor` Input signal                 | Reports `active`, `no_signal` (the selected port has no signal), or `unknown`. |
